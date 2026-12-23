@@ -1,0 +1,949 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sistemas de informação em saúde · Cronologia de Portugal</title>
+<style>
+:root {
+  color-scheme: light;
+  --paper: #fff;
+  --bg: #f6f8f8;
+  --ink: #172f36;
+  --muted: #51666c;
+  --line: #dce5e6;
+  --dark: #183e46;
+  --green: #086c69;
+  font: 16px/1.45 system-ui, sans-serif;
+}
+* { box-sizing: border-box }
+body { margin: 0; background: var(--bg); color: var(--ink) }
+button, input, select { font: inherit; color: inherit; min-width: 0 }
+button, select, summary { cursor: pointer }
+a { color: var(--green) }
+[hidden] { display: none !important }
+:focus-visible { outline: 3px solid #0077cb; outline-offset: 2px }
+.wrap { margin: auto; max-width: 2100px; padding-inline: clamp(14px, 2.8vw, 56px) }
+header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-block: 22px 18px }
+h1 { margin: 0; font-size: clamp(1.4rem, 2.25vw, 2.4rem); line-height: 1.14; letter-spacing: -.038em; font-weight: 680 }
+.kicker { margin: 0 0 5px; font-size: .73rem; font-weight: 700; color: var(--green); letter-spacing: .12em; text-transform: uppercase }
+main { padding-bottom: 30px }
+.controls, .chips, .status, .legend, .view { display: flex; align-items: center; flex-wrap: wrap }
+.controls { gap: 10px }
+.field { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: .82rem; color: var(--muted) }
+.search { flex: 1 1 235px }
+input, select, .button, .chip {
+  background: white; border: 1px solid #ccdadc; border-radius: 8px; min-height: 38px; padding: 6px 12px;
+  color: var(--ink); font-size: .84rem;
+}
+input { width: 100% }
+button:hover, select:hover { border-color: var(--dark) }
+.view { padding: 3px; background: #e6eced; border-radius: 10px; flex-wrap: nowrap }
+.view button { min-height: 32px; border: 0; background: transparent; padding-inline: 16px; font-weight: 600 }
+.view button[aria-pressed=true] { color: white; background: var(--dark) }
+.chips { gap: 6px; margin: 12px 0 }
+.chip { min-height: 31px; border-radius: 20px; font-size: .79rem; padding: 4px 11px; font-weight: 550; white-space: nowrap }
+.chip[aria-pressed=true] { background: var(--tone,var(--dark)); color: white; border-color: transparent }
+.chip i, .swatch { display: inline-block; width: 8px; height: 8px; background: var(--tone); border-radius: 50%; margin-right: 7px }
+.chip[aria-pressed=true] i { background: white }
+.status { justify-content: space-between; gap: 5px; font-size: .77rem; color: var(--muted); margin: 12px 0 8px }
+.status p { margin: 0 }
+.legend { gap: 5px 14px }
+.legend b { color: var(--green) }
+.legend .ps-key { color: #e65291 }
+.legend .psd-key { color: #ec7821 }
+.chart {
+  background: white; border: 1px solid var(--line); border-radius: 12px; overflow: auto;
+  max-height: max(440px, calc(100dvh - 238px)); scroll-padding: 82px 14px 12px;
+  scrollbar-color: #9ab2b8 transparent; overscroll-behavior-inline: contain;
+}
+.canvas { min-width: 100%; font-size: 13px; font-variant-numeric: tabular-nums }
+.ruler { position: sticky; top: 0; z-index: 8; background: #f0f4f4; border-bottom: 1px solid #d5e0e1 }
+.ticks { position: relative; height: 34px }
+.tick { position: absolute; top: 8px; transform: translateX(-50%); font-size: 12px; font-weight: 650; color: #485e64 }
+.tick.last { color: var(--green) }
+.terms { height: 31px; position: relative; margin-bottom: 4px }
+[data-party=ps] { --tone: #781b4e !important; --tint: #faa7cb !important }
+[data-party=psd] { --tone: #71320b !important; --tint: #ffb677 !important }
+.term {
+  position: absolute; top: 0; bottom: 0; color: var(--tone); background: var(--tint);
+  box-shadow: inset 1px 0 white; text-decoration: none; display: grid; place-items: center;
+  font-size: 12px; font-weight: 700; overflow: hidden; white-space: nowrap;
+}
+.term:hover, .term:focus-visible { color: white; background: var(--tone) }
+.domain { border-bottom: 1px solid var(--line) }
+.domain h2 {
+  position: sticky; left: 0; width: max-content; display: flex; align-items: center; margin: 0;
+  padding: 10px 16px 5px; font-weight: 680; font-size: 14px; letter-spacing: -.015em;
+}
+.domain h2 .swatch { width: 10px; height: 10px; border-radius: 3px }
+.plot {
+  position: relative; padding-block: 3px 8px;
+  background-image: linear-gradient(90deg, #dce6e8 1px, transparent 1px), linear-gradient(90deg, #eff3f4 1px, transparent 1px);
+  background-position: var(--major-start) 0, var(--origin) 0;
+  background-size: var(--major) 100%, var(--step) 100%;
+}
+.group { position: relative; isolation: isolate }
+.group + .group { border-top: 1px solid #edf2f2; margin-top: 4px; padding-top: 0 }
+.event {
+  display: flex; align-items: center; position: absolute; height: 26px; border-radius: 20px;
+  font-size: 12px; font-weight: 650; line-height: 1; text-decoration: none; color: var(--tone);
+  white-space: nowrap; gap: 7px; background: var(--tint); border: 1px solid transparent;
+}
+.event:hover, .event:focus-visible { z-index: 4; box-shadow: 0 0 0 2px var(--tone); text-decoration: underline }
+.bar { padding-inline: 10px; border-color: color-mix(in srgb, var(--tone) 28%, transparent) }
+.bar span { position: sticky; left: 10px; width: max-content }
+.bar.uncertain, .point.uncertain { border-style: dashed; border-color: var(--tone) }
+.bar.current { color: white; background: var(--tone); border-color: var(--tone) }
+.bar.continued { border-left: 0; border-top-left-radius: 3px; border-bottom-left-radius: 3px }
+.bar.beyond { border-right: 0; border-top-right-radius: 3px; border-bottom-right-radius: 3px }
+.bar.open { border-right: 2px dashed var(--tone) }
+.bar small { font-size: 11px; font-weight: 500; margin-left: 4px; opacity: .9 }
+.point {
+  font-weight: 600; background: white; border-color: color-mix(in srgb, var(--tone) 38%, white);
+  padding: 0 10px; font-size: 12px; color: var(--tone);
+}
+.point time { font-weight: 750 }
+.point time::after { content: "·"; padding-left: 6px }
+.connector, .pin, .span-line { position: absolute; pointer-events: none; color: var(--tone) }
+.connector { border-left: 2px solid; z-index: -1 }
+.pin { width: 10px; height: 10px; border-radius: 50%; background: currentColor; transform: translate(-50%,-50%); box-shadow: 0 0 0 2px white; pointer-events: auto }
+.pin::before { content: ""; position: absolute; inset: -5px; border-radius: 50% }
+.pin.transition { border-radius: 2px; transform: translate(-50%,-50%) rotate(45deg) }
+.pin.uncertain { background: white; border: 2px solid }
+.span-line { height: 4px; background: currentColor; border-radius: 2px }
+.junction { position: absolute; border: 2px solid var(--tone); border-left: 0; border-radius: 0 14px 14px 0; pointer-events: none; z-index: -1 }
+.results { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,290px),1fr)); gap: 9px }
+.card { display: block; background: white; border: 1px solid var(--line); border-left: 3px solid var(--tone); border-radius: 9px; padding: 10px 13px; color: var(--ink); text-decoration: none }
+.card:hover { text-decoration: underline }
+.card small { display: block; color: var(--tone); margin-bottom: 3px }
+.card strong { display: block }
+.note, .no-date { margin-top: 16px; color: var(--muted); font-size: .9rem }
+summary { color: var(--ink); font-weight: 600; margin-bottom: 8px }
+.empty { padding: 18px; border: 1px dashed var(--line); border-radius: 10px }
+dialog { width: min(580px,calc(100% - 24px)); max-height: 85dvh; background: var(--paper); color: var(--ink); border: 1px solid var(--line); border-radius: 18px; padding: 24px; box-shadow: 0 16px 70px #16352f35 }
+dialog::backdrop { background: #102d27a0 }
+.dialog-top { display: flex; justify-content: space-between; align-items: center; gap: 12px }
+.dialog-top p { margin: 0; color: var(--tone); font-weight: 700; font-size: .83rem }
+.close { font-size: 1.25rem; line-height: 1 }
+.detail-title { font-size: clamp(1.7rem,5vw,2.1rem); line-height: 1.1; margin: 13px 0 }
+.detail-meta, .feedback { color: var(--muted); font-size: .88rem }
+.detail-list { padding-left: 20px; margin-top: 4px; overflow-wrap: anywhere }
+.detail-list li { margin: .32em 0 }
+.feedback { margin-left: 7px }
+@media (max-width: 820px) {
+  header { flex-wrap: wrap; gap: 10px; padding-block: 14px }
+  .controls { gap: 8px }
+  .field { flex: 1 1 130px; align-items: stretch; flex-direction: column; gap: 2px }
+  .search { flex-basis: 100% }
+  .chips { flex-wrap: nowrap; overflow-x: auto; padding: 3px; margin: 6px -3px }
+  .legend { gap: 6px }
+  .chart { max-height: 68dvh }
+  select { padding-inline: 6px; max-width: 100% }
+}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <div>
+    <p class="kicker" id="edition"></p>
+    <h1>Sistemas de informação em saúde em Portugal</h1>
+  </div>
+  <div class="view" role="group" aria-label="Vista">
+    <button class="button" id="timelineButton" aria-pressed="true" type="button">Cronologia</button>
+    <button class="button" id="listButton" aria-pressed="false" type="button">Lista</button>
+  </div>
+</header>
+<main class="wrap">
+<section aria-label="Explorar a cronologia">
+<div class="controls">
+  <label class="field search"><input id="search" aria-label="Pesquisar" type="search" placeholder="Pesquisar empresas, sistemas, diplomas…"></label>
+  <label class="field">Período<select id="period"><option value="">Todos os anos</option></select></label>
+  <label class="field">Fontes<select id="evidence"><option value="">Todas as fontes</option><option value="public">Fonte pública associada</option><option value="news">Notícias e comunicados</option><option value="dl">Decretos-leis</option><option value="review">A confirmar</option></select></label>
+</div>
+<div class="chips" id="domains" role="group" aria-label="Filtrar por domínio"></div>
+<div class="status">
+  <p id="count" aria-live="polite"></p>
+  <p class="legend" id="legend">
+    <span id="partyKey">Governo &nbsp;<b class="ps-key">●</b> PS &nbsp;<b class="psd-key">●</b> PSD</span>
+    <span><b>●</b> Marco</span><span><b>◆</b> Transição</span><span><b>○</b> A confirmar</span>
+  </p>
+</div>
+<div id="chart" class="chart" tabindex="0" role="region" aria-label="Cronologia com deslocação horizontal"><div class="canvas" id="canvas"></div></div>
+<div id="list" class="results" hidden></div>
+<details id="undated" class="no-date" hidden><summary id="undatedLabel"></summary><div id="undatedList" class="results"></div></details>
+<p id="empty" class="empty" hidden>Nenhuma ficha corresponde aos filtros.</p>
+</section>
+<details class="note"><summary>Âmbito, fontes e datas</summary>
+<p>Esta seleção parte dos quatro documentos de trabalho. As fichas citam a fonte pública associada ou o ficheiro de origem. Nos governos, cada mandato termina na posse do seguinte. A cor segue o partido do primeiro-ministro e a ficha identifica a coligação quando aplicável. Nas empresas, as barras vão até à data de atualização quando a atividade é verificável, ou terminam na última data sustentada pelas fontes. A ficha indica se o fim corresponde a uma fusão, a uma mudança de nome ou a um limite documental. Alguns marcos têm uma data aproximada, e outros surgem numa lista sem data confirmada. A linha sob uma etiqueta curta indica a duração à escala. A data de uma notícia corresponde à sua publicação quando a fonte não identifica o dia do acontecimento. Nos diplomas indica-se a publicação. O filtro de notícias inclui comunicados empresariais e institucionais. A pesquisa por uma das empresas de uma fusão mostra também as restantes fichas desse percurso dentro dos filtros selecionados. O traço interrompido no extremo direito de uma barra indica que o seu término fica em aberto no recorte. Nas restantes barras, os limites representam o período identificado na ficha.</p>
+<ul id="documents"></ul>
+</details>
+<noscript>Ative o JavaScript para explorar a cronologia.</noscript>
+</main>
+<dialog id="detail" aria-labelledby="detailTitle">
+<div class="dialog-top"><p id="detailDomain"></p><form method="dialog"><button class="button close" aria-label="Fechar ficha">×</button></form></div>
+<h2 class="detail-title" id="detailTitle"></h2>
+<p class="detail-meta" id="detailMeta"></p>
+<p id="description"></p>
+<section id="relationSection"><h3>Fichas relacionadas</h3><ul class="detail-list" id="relations"></ul></section>
+<section><h3>Fontes</h3><ul class="detail-list" id="sources"></ul></section>
+<button class="button copy" id="copy" type="button">Copiar ligação à ficha</button><span class="feedback" id="feedback" role="status"></span>
+</dialog>
+<script>
+const startYear = 1984;
+const asOf = "2026-12-23";
+const endYear = Number(asOf.slice(0, 4));
+const present = decimalYear(asOf);
+const categories = {
+  exec: ["Governos constitucionais", "#84411d", "#faeadc"],
+  emp: ["Empresas", "#235980", "#deedf9"],
+  sis: ["Sistemas de informação", "#075c50", "#dcefe7"],
+  gov: ["Instituições e governação", "#3b538e", "#e7ebfa"],
+  lei: ["Legislação", "#753665", "#f4e5ef"],
+  pol: ["Políticas públicas", "#655600", "#f6efcb"],
+  inter: ["Dados e interoperabilidade", "#245779", "#e2eff7"],
+  cid: ["Serviços ao cidadão", "#66508c", "#eee7fa"]
+};
+const local = {
+  timeline: ["Timeline.docx", "./Timeline.docx"],
+  paper: ["Paper SIS Portugal.docx", "./Paper%20SIS%20Portugal.docx"],
+  small: ["Timeline small.pptx", "./Timeline%20small.pptx"],
+  proposal: ["proposta timeline estudo si portugal.pptx", "./proposta%20timeline%20estudo%20si%20portugal.pptx"]
+};
+const dr = (title, slug) => [title, "https://diariodarepublica.pt/dr/detalhe/" + slug];
+const report = ["SPMS, Relatório de Gestão e Contas 2014", "https://www.spms.min-saude.pt/wp-content/uploads/2018/11/2014_SPMS_Relatorio_Gestao_31mar2015_com-CLC-Fiscal-Unico.pdf#page=70"];
+const pds = ["SPMS, newsletter de julho e agosto de 2012", "https://www.spms.min-saude.pt/wp-content/uploads/2012/08/Newsletter-SPMS_-Cat%C3%A1logo-de-Aprovisionamento-Julho_Agosto-2012.pdf"];
+const corp = ["Jornal de Negócios, cronologia ParaRede–Glintt", "https://www.jornaldenegocios.pt/empresas/tecnologias/detalhe/da_opv_da_pararede_a_opa_da_glintt"];
+const govArchive = ["Arquivo Histórico dos Governos Constitucionais", "https://www.historico.portugal.gov.pt/pt/o-governo/arquivo-historico/governos-constitucionais.aspx"];
+const govTerms = ["Secretaria-Geral do Ministério do Ambiente, mandatos", "https://www.sgambiente.gov.pt/governos-constitucionais/"];
+const sourceACSS = dr("Decreto-Lei n.º 219/2007", "decreto-lei/219-2007-638532");
+const sourceIGIF = dr("Decreto-Lei n.º 308/93", "decreto-lei/308-1993-633151");
+const sourceSPMS = dr("Decreto-Lei n.º 19/2010", "decreto-lei/19-2010-611341");
+const report2024 = ["SPMS, Relatório de Gestão e Contas 2024","https://spms.min-saude.pt/wp-content/uploads/2025/10/SPMS_Relatorio-de-Gestao-e-Contas_2024.pdf#page=24"];
+const ongoing = {end: present, open: true, ongoing: "Atividade atual documentada"};
+const sourceTIC = ["Despacho n.º 3591/2012, Diário da República", "https://files.dre.pt/2s/2012/03/051000000/0908609087.pdf"];
+const entries = [];
+function add(id, domain, title, year, description, options = {}) {
+  entries.push({id, domain, title, year, description, ...options});
+}
+add("smimai","sis","SMIMAI",1986,"Sistema Mínimo de Informação Médico-Administrativa no Internamento, referido como antecedente do SONHO. A data de início é uma hipótese dos apontamentos.",{date:"c. 1986",review:true,related:["sonho-dev"],publicSources:[["INESC TEC, referência histórica indicada nos apontamentos","https://repositorio.inesctec.pt/bitstream/123456789/3272/1/PS-07450.pdf"]]});
+add("sonho-dev","sis","Desenvolvimento do SONHO",1987,"O manuscrito situa o início da colaboração com o INESC por volta de 1987. A proposta e as notas colocam o protótipo em 1988.",{end:1990,date:"c. 1987–1990",review:true,docs:["paper","timeline","proposal"],related:["smimai","cri","sonho-v1"]});
+add("sonho-v1","sis","SONHO v1",1990,"O manuscrito situa a entrada em funcionamento do módulo de urgência a 12 de abril de 1990 no Hospital de São João. Um rascunho e o slide 2 da proposta indicam 1994 para a primeira instalação. A documentação disponível permite registar 1990 como data atribuída ao módulo de urgência.",{end:2025,date:"12 abr. 1990 (data atribuída)–fim de 2024 (retirada das ULS)",review:true,publicSources:[report2024],docs:["paper","timeline","small","proposal"],related:["sonho-dev","sonho-rewrite","sonho-v2","sonho-webgdh","sonho-v1-fim","s3"]});
+add("sonho-v1-fim","sis","Retirada do SONHO v1 das ULS",decimalYear("2024-12-31"),"A SPMS reporta que a versão 1 foi descontinuada em todas as ULS no final de 2024, após a migração para a versão 2.",{chartTitle:"Retirada do SONHO v1",date:"Fim de 2024",type:"Descontinuação nas ULS",publicSources:[report2024],related:["sonho-v1","sonho-v2"]});
+add("sonho-rewrite","sis","Reescrita do SONHO",1994,"O manuscrito descreve o início de uma reescrita do SONHO para tratar problemas de desempenho e atualizar a base tecnológica.",{docs:["paper"],review:true,related:["sonho-v1","sonho-v2"]});
+add("sinus","sis","SINUS",1995,"Sistema de Informação para Unidades de Saúde, usado na administração dos cuidados primários. As notas apontam 1995 e o slide 2 da proposta indica 1996.",{end:2023,open:true,date:"c. 1995–1996 · término em aberto",review:true,publicSources:[report],docs:["timeline","paper","small","proposal"],related:["cartao","ris","proposta-sonho-sinus","sclinico-csp"]});
+add("proposta-sonho-sinus","sis","Proposta de fusão SONHO / SINUS",1998,"O manuscrito refere uma decisão de juntar os dois sistemas em 1998 e relata que a fusão descrita ficou por concretizar.",{type:"Proposta não concretizada",review:true,docs:["paper"],related:["sonho-v1","sinus"]});
+add("sonho-v2","sis","SONHO v2",2000,"Os apontamentos situam no início dos anos 2000 o planeamento da atualização tecnológica. A documentação da SPMS confirma instalações posteriores. As versões v1 e v2 coexistiram.",{end:2025,open:true,date:"c. 2000 (planeamento)–2024 (última confirmação nesta ficha)",review:true,publicSources:[report2024,["SPMS, instalação da Suite Hospitalar no CHUC (2017)","https://www.spms.min-saude.pt/wp-content/uploads/2017/11/Newsletter_CS_SPMS-1-1.pdf#page=14"]],docs:["timeline","paper","small"],related:["sonho-v1","s3"]});
+add("sam","sis","SAM",2000,"Sistema de Apoio ao Médico, com versões hospitalar e de cuidados primários. A data refere-se ao início do desenvolvimento indicado nas notas.",{end:2014,date:"c. 2000–2014 · transição faseada",review:true,publicSources:[report],related:["sape","sclinico-h","sclinico-csp"]});
+add("sape","sis","SAPE",2002,"Sistema de Apoio à Prática de Enfermagem, com versões hospitalar e de cuidados primários. Os apontamentos datam a versão hospitalar de 2002.",{end:2014,date:"c. 2002–2014 · transição faseada",review:true,publicSources:[report],related:["sam","sclinico-h","sclinico-csp"]});
+add("sclinico-h","sis","SClínico Hospitalar",2013,"A versão hospitalar do SClínico reuniu as funcionalidades de SAM e SAPE. Os apontamentos colocam o início em 2013 e o relatório de 2014 documenta a aplicação.",{type:"Integração de software",review:true,publicSources:[report],related:["sam","sape","sclinico-csp","sonho-v1","s3"]});
+add("sclinico-csp","sis","SClínico CSP",2014,"A versão de cuidados de saúde primários integrou funcionalidade médica e de enfermagem. A SPMS documenta novas instalações em 2014 em Matosinhos e na Guarda.",{type:"Integração de software",publicSources:[report],related:["sam","sape","sclinico-h","sinus"]});
+add("sinave","sis","SINAVE · utilização documentada",2014,"A documentação da SPMS de junho de 2014 descreve o acesso à notificação eletrónica no Sistema Nacional de Vigilância Epidemiológica. A data assinala a documentação disponível.",{publicSources:[["SPMS, modelo de comunicação do SINAVE (2014)","https://spms.min-saude.pt/wp-content/uploads/2012/07/MC_SINAVE_20140620_v1.0.pdf"]],docs:["paper","timeline"]});
+add("medtrix","sis","Medtrix",1998,"O manuscrito situa no final dos anos 1990 o desenvolvimento interno de um sistema hospitalar no Hospital de Vila da Feira.",{date:"Final da década de 1990",review:true,docs:["paper"]});
+add("s3","sis","S3 · planeamento",2018,"O manuscrito coloca o planeamento de uma nova solução hospitalar por volta de 2018 e refere um ensaio numa instituição, sem datar o início desse ensaio.",{date:"c. 2018",review:true,docs:["paper","timeline","small"],related:["sonho-v1","sonho-v2","sclinico-h"]});
+
+add("cri","gov","CRIN, CRIC e CRIS",startYear,"Os documentos referem centros regionais de informática no Norte, Centro e Sul antes da criação do IGIF. O limite esquerdo da barra é o início do recorte visual.",{end:1993,date:"Década de 1980–1993 · início por confirmar",review:true,docs:["paper","timeline","small","proposal"],related:["igif","sonho-dev"]});
+add("igif","gov","IGIF",1993,"A reforma de 1993 reuniu os serviços de gestão financeira e informática no Instituto de Gestão Informática e Financeira da Saúde. O manuscrito associa os centros regionais à continuidade operacional.",{end:2007,publicSources:[sourceIGIF],related:["cri","igif-lei","acss","acss-lei"]});
+add("acss","gov","ACSS",2007,"A Administração Central do Sistema de Saúde recebeu atribuições de organismos precedentes. Manteve-se em paralelo com a SPMS após a transferência de competências TIC.",{...ongoing,publicSources:[sourceACSS,["ACSS, atividade institucional em 2026","https://www.acss.min-saude.pt/category/noticias/"]],related:["igif","acss-lei","spms","tic-2011","tic-2012"]});
+add("spms","gov","SPMS",2010,"A SPMS foi criada como entidade pública empresarial de serviços partilhados. O diploma previu a incorporação de atividades de compras, recursos humanos e serviços financeiros do universo SUCH.",{...ongoing,publicSources:[sourceSPMS,["SPMS, atividade institucional","https://www.spms.min-saude.pt/"]],related:["spms-lei","acss","tic-2011","tic-2012"]});
+
+add("igif-lei","lei","Reforma e orgânica do IGIF",1993,"O Decreto-Lei n.º 10/93 enquadrou a reforma do Ministério da Saúde e o Decreto-Lei n.º 308/93 aprovou a orgânica do IGIF.",{type:"Reorganização institucional",publicSources:[sourceIGIF,["Decreto-Lei n.º 10/93","https://files.dre.pt/1s/1993/01/012a00/01260129.pdf"]],related:["igif","cri","acss-lei"]});
+add("igif-2003","lei","Reestruturação do IGIF",2003,"A orgânica de 2003 reformulou os instrumentos de financiamento e de gestão do instituto.",{publicSources:[dr("Decreto-Lei n.º 325-A/2003","decreto-lei/325-a-2003-321520")],related:["igif"]});
+add("cartao","lei","Cartão de utente do SNS",1995,"O Decreto-Lei n.º 198/95 criou o cartão de identificação do utente do SNS. A Portaria n.º 981/95 aprovou o modelo.",{publicSources:[dr("Decreto-Lei n.º 198/95","decreto-lei/198-1995-484575"),dr("Portaria n.º 981/95","portaria/981-1995-477871")],related:["sinus","ris"]});
+add("precos-gdh","lei","Tabelas de preços do SNS",1993,"A Portaria n.º 720/93 aprovou tabelas de preços para o SNS, incluindo o enquadramento do pagamento por GDH.",{publicSources:[dr("Portaria n.º 720/93","portaria/720-1993-356562")],related:["gdh","icd-2015"]});
+add("acss-lei","lei","Criação e orgânica da ACSS",2007,"A Lei Orgânica do Ministério da Saúde de 2006 enquadrou a reorganização. O diploma de 2007 definiu a orgânica da ACSS e a sucessão de atribuições do IGIF e de outros organismos.",{type:"Sucessão institucional",publicSources:[dr("Decreto-Lei n.º 212/2006","decreto-lei/212-2006-545638"),sourceACSS],related:["igif","acss"]});
+add("aces","lei","Criação dos ACES",2008,"O Decreto-Lei n.º 28/2008 definiu o regime dos agrupamentos de centros de saúde, contexto organizativo dos cuidados primários.",{publicSources:[["Decreto-Lei n.º 28/2008","https://www.sns.gov.pt/wp-content/uploads/2016/04/Decreto-Lei-n.%C2%BA-282008.-DR-38-SE%CC%81RIE-I-de-2008-02-22.pdf"]],related:["sinus","sclinico-csp"]});
+add("spms-lei","lei","Criação da SPMS",2010,"O Decreto-Lei n.º 19/2010 estabeleceu a SPMS e o seu regime de instalação.",{chartTitle:"Criação da SPMS",type:"Criação institucional",publicSources:[sourceSPMS],related:["spms","tic-2011","tic-2012"]});
+add("tic-2011","lei","Transferência de atribuições TIC",2011,"O Decreto-Lei n.º 108/2011 alargou as atribuições da SPMS em matéria de TIC, até então cometidas à ACSS, e previu mecanismos de transferência de pessoal.",{chartTitle:"Transferência das TIC",type:"Transferência de competências",publicSources:[dr("Decreto-Lei n.º 108/2011","decreto-lei/108-2011-146212")],related:["acss","spms","tic-2012"]});
+add("tic-2012","lei","Coordenação de TIC pela SPMS",2012,"O Despacho n.º 3591/2012 designou a SPMS como organismo do Ministério da Saúde responsável pela coordenação das TIC.",{chartTitle:"Coordenação das TIC pela SPMS",type:"Designação de entidade coordenadora",publicSources:[sourceTIC],related:["acss","spms","tic-2011"]});
+add("prescricao-lei","lei","Prescrição eletrónica e comparticipação",2010,"O Decreto-Lei n.º 106-A/2010 associou a comparticipação à prescrição eletrónica. A Portaria n.º 198/2011 regulamentou a prescrição eletrónica e a dispensa.",{publicSources:[dr("Decreto-Lei n.º 106-A/2010","decreto-lei/106-a-2010-480967"),["Portaria n.º 198/2011, INFARMED","https://www.infarmed.pt/documents/15786/1068535/044_Port_198_2011_1ALT_REV.pdf"]],related:["pem"]});
+add("sico","lei","Certificação eletrónica de óbitos",2012,"A Portaria n.º 329/2012 regulamentou o Sistema de Informação dos Certificados de Óbito (SICO).",{publicSources:[dr("Portaria n.º 329/2012","portaria/329-2012-192414")]});
+add("sonho-webgdh","lei","Despacho SONHO e webGDH",2013,"O despacho determinou o início do processo de implementação de SONHO e webGDH nos estabelecimentos hospitalares do SNS.",{publicSources:[dr("Despacho n.º 12071/2013","despacho/12071-2013-2529406")],related:["sonho-v1","gdh"]});
+add("ron","lei","Registo Oncológico Nacional",2017,"A Lei n.º 53/2017 criou e regulou o Registo Oncológico Nacional.",{publicSources:[dr("Lei n.º 53/2017","lei/53-2017-107692693")]});
+
+add("ris","inter","Rede Informática da Saúde (RIS)",1994,"Os apontamentos situam em 1994 a rede que ligou instituições do setor. O manuscrito associa o seu desenvolvimento ao projeto do cartão de utente.",{review:true,docs:["timeline","paper","small"],related:["cartao","sinus"]});
+add("gdh","inter","Adoção de GDH e ICD-9-CM",1989,"Os apontamentos referem a Circular Normativa n.º 1/89 como marco de adoção dos Grupos de Diagnóstico Homogéneos no financiamento e controlo de gestão, com codificação ICD-9-CM.",{review:true,related:["precos-gdh","sonho-webgdh","icd-2013","icd-2015"]});
+add("icd-2013","inter","Projeto ICD-10-CM/PCS",2013,"Foi criada na ACSS uma equipa para planear a implementação do sistema de codificação clínica ICD-10-CM/PCS.",{publicSources:[dr("Despacho n.º 10537/2013","despacho/10537-2013-1236645")],related:["icd-2015","gdh"]});
+add("icd-2015","inter","Calendário da transição ICD-10",2015,"O despacho de 2015 fixou 1 de janeiro de 2017 para o início da utilização de ICD-10-CM/PCS em substituição de ICD-9-CM.",{type:"Mudança de classificação",publicSources:[dr("Despacho n.º 9090/2015","despacho/9090-2015-70000757")],related:["icd-2013","gdh"]});
+add("pds","inter","Plataforma de Dados da Saúde (PDS)",2012,"A SPMS apresentou a plataforma de partilha e consulta de dados clínicos, com portais do utente e do profissional.",{publicSources:[pds],docs:["paper","timeline","small"],related:["portal-utente","rse"]});
+add("rse","inter","Registo de Saúde Eletrónico (RSE)",null,"As notas agrupam PDS e RSE. A equivalência funcional aparece em relatórios da época, mas a data de uma mudança formal de designação fica por estabelecer.",{review:true,docs:["timeline","small"],related:["pds","portal-utente","exames"]});
+add("light","inter","LIGHt · primeira instalação",2016,"O Local Interoperability Gateway for Healthcare liga sistemas locais por uma camada de integração. A newsletter da SPMS de fevereiro de 2017 situa a primeira instalação no Hospital Garcia de Orta cerca de um ano antes.",{publicSources:[["SPMS, newsletter hospitalar de fevereiro de 2017","https://www.spms.min-saude.pt/wp-content/uploads/2019/04/Newsletter_CSH_N02_24Fev_2017.pdf#page=5"]],docs:["timeline","paper","small"],related:["sonho-v2","sclinico-h"]});
+
+add("saude-xxi","pol","Programa Operacional Saúde XXI",2001,"O diploma estabeleceu a estrutura de gestão do programa operacional de saúde no terceiro Quadro Comunitário de Apoio. O manuscrito associa o financiamento comunitário à informatização.",{publicSources:[dr("Decreto-Lei n.º 15/2001","decreto-lei/15-2001-313613")],docs:["timeline","paper"]});
+add("enesis","pol","ENESIS 2020",2017,"Estratégia Nacional para o Ecossistema de Informação de Saúde. A proposta de revisão indica execução no triénio de 2017 a 2019.",{end:2020,date:"2017–2019",publicSources:[["SPMS, proposta ENESIS 2022, retrospectiva","https://www.spms.min-saude.pt/wp-content/uploads/2019/10/ENESIS2022_VersaoParaConsultaPublicaOut2019.pdf#page=12"]],related:["enesis-2022"]});
+add("enesis-2022","pol","ENESIS 2022 · consulta pública",2019,"A SPMS publicou para consulta a proposta de estratégia para o triénio 2020–2022.",{publicSources:[["SPMS, versão para consulta pública","https://www.spms.min-saude.pt/wp-content/uploads/2019/10/ENESIS2022_VersaoParaConsultaPublicaOut2019.pdf"]],related:["enesis"]});
+const governments = [
+  ["IX","1983-06-09","Mário Soares","PS/PSD"],
+  ["X","1985-11-06","Aníbal Cavaco Silva","PSD"],
+  ["XI","1987-08-17","Aníbal Cavaco Silva","PSD"],
+  ["XII","1991-10-31","Aníbal Cavaco Silva","PSD"],
+  ["XIII","1995-10-28","António Guterres","PS"],
+  ["XIV","1999-10-25","António Guterres","PS"],
+  ["XV","2002-04-06","José Manuel Durão Barroso","PSD/CDS-PP"],
+  ["XVI","2004-07-17","Pedro Santana Lopes","PSD/CDS-PP"],
+  ["XVII","2005-03-12","José Sócrates","PS"],
+  ["XVIII","2009-10-26","José Sócrates","PS"],
+  ["XIX","2011-06-21","Pedro Passos Coelho","PSD/CDS-PP"],
+  ["XX","2015-10-30","Pedro Passos Coelho","PSD/CDS-PP"],
+  ["XXI","2015-11-26","António Costa","PS"],
+  ["XXII","2019-10-26","António Costa","PS"],
+  ["XXIII","2022-03-30","António Costa","PS",["Governo, início de funções do XXIII Executivo","https://portugal.gov.pt/pt/gc23/comunicacao/comunicados/revisao-dos-regimes-e-valorizacao-de-carreiras-da-administracao-publica"]],
+  ["XXIV","2024-04-02","Luís Montenegro","PSD/CDS-PP",["Governo, tomada de posse do XXIV Executivo","https://portugal.gov.pt/api/media/edge/Project/Portal-do-Governo/Portal-do-Governo/gc24/Files/Intervencoes/discurso-do-governo-constitucional/discurso_do_primeiro-ministro_luis_montenegro_na_posse_do_xxiv_governo_constitucional.pdf"]],
+  ["XXV","2025-06-05","Luís Montenegro","PSD/CDS-PP",["Governo, período de governação do Primeiro-Ministro","https://portugal.gov.pt/gc25/primeiro-ministro/acerca"]]
+];
+function decimalYear(iso) {
+  const year = Number(iso.slice(0, 4));
+  const first = Date.UTC(year, 0, 1);
+  return year + (Date.parse(iso) - first) / (Date.UTC(year + 1, 0, 1) - first);
+}
+const formatDate = date => date.split("-").reverse().join("/");
+governments.forEach(([roman, from, pm, party, source], index) => {
+  const successor = governments[index + 1];
+  const until = successor?.[1] || asOf;
+  add("governo-" + roman.toLowerCase(), "exec", roman + " Governo Constitucional", decimalYear(from),
+    "Primeiro-ministro: " + pm + ". Governo de " + party + ".", {
+      short: roman, party, end: decimalYear(until), open: !successor,
+      date: formatDate(from) + "–" + (successor ? formatDate(until) : "em funções"),
+      publicSources: [source || (index <= 11 ? govArchive : govTerms)]
+    });
+});
+
+const glinttRegistration = decimalYear("2008-07-23");
+const competition = ["Autoridade da Concorrência, decisão sobre a fusão ParaRede–Consiste","https://www.concorrencia.pt/sites/default/files/processos/ccent/AdC-CCENT_2009_47-Decisao-VNC-final-net.pdf"];
+const transferMNI = ["Declaração da ALERT sobre a fusão de 2007","https://www.cmjornal.pt/exclusivos/amp/20080509-1948-56-informatica-provoca-caos-na-saude"];
+add("maxdata","emp","Maxdata",1989,"Constituída em 1989. Desenvolve o software Clinidata para laboratórios.",{...ongoing,publicSources:[["Maxdata, história institucional","https://www.maxdata.pt/pt/historia/"]]});
+add("novabase","emp","Novabase",1989,"Percurso do grupo Novabase, constituído em 1989 e com atividade documentada em 2026. A antiga parceria na saúde tem uma ficha própria.",{...ongoing,publicSources:[["Novabase, resultados do primeiro semestre de 2026","https://content.novabase.com/storage/uploads/1h26-press-release-pt.pdf"],["Novabase, relatório e contas 2024","https://content.novabase.com/storage/uploads/contas-consolidadas-e-individuais-2024.pdf"]],related:["novabase-saude","sonho-dev"]});
+add("novabase-saude","emp","Novabase Saúde · parceria",2000,"A parceria com a José de Mello Saúde começou em 2000 e terminou em 2003. A Novabase comprou os 45% detidos pela parceira. A barra acompanha a parceria.",{end:2003,publicSources:[["Jornal de Negócios, fim da parceria","https://www.jornaldenegocios.pt/empresas/tecnologias/detalhe/novabase_termina_parceria_com_jose_de_mello_saude"]],related:["novabase"]});
+add("medicineone","emp","MedicineOne",1990,"Os apontamentos situam por volta de 1990 as origens da linha de software clínico em Coimbra. A MedicineOne continua a operar e disponibiliza a plataforma NEO.",{...ongoing,date:"c. 1990–atualidade",review:true,publicSources:[["MedicineOne, percurso e atividade","https://medicineone.net/pt/medicineone"],["MedicineOne, entidade operadora da plataforma NEO","https://medicineone.net/pt/terms-and-conditions"]],docs:["timeline","paper","proposal"]});
+add("medidata","emp","Medidata / Medidata esPublico",1989,"A Medidata situa a fundação em outubro de 1989 e descreve atividade inicial na saúde, indústria e administração pública. A barra acompanha a empresa, hoje centrada em autarquias. A eventual venda da atividade de saúde tem uma ficha própria.",{...ongoing,publicSources:[["Medidata esPublico, história e atividade atual","https://www.medidata.pt/pt/sobre"]],docs:["timeline","paper","proposal"],related:["medidata-cpc"]});
+add("medidata-cpc","emp","Medidata → CPC · área da saúde",null,"O manuscrito alterna entre venda de toda a empresa e venda da divisão de saúde. A cronologia de trabalho indica a área da saúde. O perímetro jurídico e a data da operação continuam por confirmar.",{type:"Transferência de atividade",review:true,docs:["timeline","paper","proposal"],related:["medidata","cpc-saude","consiste"]});
+add("cpc-saude","emp","CPC / CPCHS",2008,"A CPCHS já era subsidiária da Consiste no processo de fusão de 2008. A data inicial e a passagem para a estrutura Glintt continuam por confirmar.",{chartTitle:"CPCHS",date:"Documentada em 2008 · limites por confirmar",review:true,publicSources:[["Glintt, relatório intercalar de 2008","https://financialfilings.com/filings/glintt/interim-quarterly-report/2008/3998311/"]],docs:["paper","timeline","proposal"],related:["medidata-cpc","consiste","glintt"]});
+add("consiste","emp","Consiste",1989,"A ANF refere ter adquirido a Consiste em 1989. O início da barra corresponde a essa aquisição. Em 2008, a incorporação na ParaRede deu origem à Glintt.",{end:glinttRegistration,date:"1989 (aquisição pela ANF)–23 jul. 2008 (registo das deliberações)",publicSources:[["Revista Farmácia Portuguesa, aquisição pela ANF","https://www.revistasauda.pt/SiteCollectionDocuments/RFP/0.Farm%C3%A1cia%20Portuguesa%20n.%C2%BA%20181.pdf#page=13"],competition],docs:["paper","proposal"],related:["cpc-saude","pararede","fusao-glintt","glintt"]});
+add("pararede","emp","ParaRede",1995,"A data inicial vem da cronologia de trabalho. A barra acompanha a denominação ParaRede até ao registo das deliberações de fusão e mudança de nome para Glintt.",{end:glinttRegistration,date:"c. 1995–23 jul. 2008 (registo das deliberações)",review:true,publicSources:[competition,corp],related:["consiste","fusao-glintt","glintt"]});
+add("sectra","emp","Sectra em Portugal",1998,"Os apontamentos situam o início da presença em 1998. A Sectra documenta a sua oferta e atividade atuais de imagiologia no país.",{...ongoing,date:"c. 1998–atualidade",review:true,publicSources:[["Sectra em Portugal","https://medical.sectra.com/about-sectra/regional-presence/sectra-em-portugal/"]],docs:["timeline","proposal"]});
+add("alert","emp","ALERT Life Sciences Computing",2007,"A barra acompanha a entidade sob a denominação ALERT Life Sciences Computing após a fusão reportada em 2007. A empresa portuguesa mantém uma oferta de software clínico e suporte e aparece como ativa no diretório consultado.",{chartTitle:"ALERT",...ongoing,publicSources:[transferMNI,["ALERT, oferta e contactos","https://web.alert-online.com/pt/contacts"],["Contribuinte.pt, perfil da sociedade portuguesa","https://contribuinte.pt/nif/507567455/alert-life-sciences-computing-sa"]],related:["mni","fusao-alert"]});
+add("confidentia","emp","Confidentia",1999,"Fundada em 1999. A empresa mantém atividade em soluções aplicacionais para a saúde.",{...ongoing,publicSources:[["Confidentia, apresentação institucional","https://www.confidentia.pt/pt/sobre"],["Devex, ano de fundação","https://www.devex.com/organizations/confidentia-tecnologias-informaticas-aplicadas-144831"]],docs:["timeline","proposal"]});
+add("first","emp","First Solutions",2001,"A First Solutions desenvolve aplicações de saúde desde 2001. O seu portefólio inclui o SiiMA Rastreios e a plataforma HEPIC de vigilância epidemiológica.",{...ongoing,publicSources:[["First Solutions, percurso e atividade","https://www.first-global.com/first"],["First Solutions, SiiMA Rastreios","https://www.first-global.com/siima-rastreios"]],docs:["timeline","proposal"]});
+add("bsimple","emp","BSIMPLE",2002,"Fundada no Porto em 2002. Mantém atividade em software clínico, incluindo para cuidados intensivos e bloco operatório.",{...ongoing,publicSources:[["BSIMPLE, história e atividade","https://www.b-simple.pt/sobre-nos/"]],docs:["timeline","proposal"]});
+add("mni","emp","MNI · Médicos na Internet",decimalYear("1999-12-01"),"A RTP situa a criação da MNI em dezembro de 1999. Uma declaração da própria ALERT situa em 2007 a fusão da sociedade com a NTAS. A data exata da operação está por confirmar.",{chartTitle:"MNI",end:2007,date:"Dez. 1999–2007 (fusão reportada)",review:true,publicSources:[["RTP, origens da MNI e da ALERT","https://www.rtp.pt/noticias/economia/alert-prepara-se-para-concorrencia-da-microsoft-com-expansao-internacional_n95008"],transferMNI],docs:["timeline","proposal"],related:["fusao-alert","alert"]});
+add("fusao-alert","emp","Fusão MNI + NTAS",2007,"Segundo declaração da própria ALERT, a MNI e a NTAS fundiram-se em 2007, dando origem à entidade denominada ALERT Life Sciences Computing.",{chartTitle:"Fusão MNI + NTAS",type:"Fusão empresarial",review:true,publicSources:[transferMNI],related:["mni","alert"]});
+add("vantec","emp","VANTeC",1991,"A empresa situa a fundação em 1991 e mantém atividade em integração audiovisual. A sua inclusão histórica no setor da saúde vem da proposta e requer confirmação.",{...ongoing,review:true,publicSources:[["VANTeC, história e atividade","https://vantec.pt/?language=en#historia"]],docs:["timeline","proposal"]});
+add("fusao-glintt","emp","Fusão ParaRede + Consiste",decimalYear("2008-06-11"),"A assembleia geral aprovou a incorporação da Consiste na ParaRede a 11 de junho de 2008. O registo comercial das deliberações, incluindo a denominação Glintt, ficou concluído em 23 de julho.",{chartTitle:"Fusão ParaRede + Consiste",date:"11 jun. 2008 · aprovação",type:"Fusão empresarial",publicSources:[competition,corp],related:["pararede","consiste","glintt","opa-glintt"]});
+add("glintt","emp","Glintt / Glintt Global",glinttRegistration,"A denominação Glintt foi registada após a incorporação da Consiste na ParaRede. A empresa atualmente reporta como Glintt Global e publicou resultados de 2026.",{chartTitle:"Glintt",...ongoing,publicSources:[competition,["Glintt Global, resultados do primeiro semestre de 2026","https://www.glinttglobal.com/pt/glintt-global-cresce-21-3-no-primeiro-semestre/"]],related:["fusao-glintt","pararede","consiste","opa-glintt"]});
+add("opa-glintt","emp","OPA Farminveste → Glintt",decimalYear("2015-09-15"),"A Farminveste lançou uma oferta pública de aquisição em setembro de 2015 e ficou com cerca de 73% do capital após a operação.",{chartTitle:"OPA Farminveste",date:"15 set. 2015 · anúncio",type:"Oferta pública de aquisição",publicSources:[corp,["Jornal de Negócios, resultado da OPA","https://www.jornaldenegocios.pt/mercados/bolsa/detalhe/farminvest_so_consegue_ficar_com_73_do_capital_na_opa_a_glintt"]],related:["glintt","fusao-glintt"]});
+
+add("portal-utente","cid","Portal do Utente",2012,"A DGS anunciou a disponibilização do portal no projeto PDS, com registos feitos pelo utente e acesso a serviços em linha.",{publicSources:[["DGS, Portal do Utente já está online","https://www.dgs.pt/em-destaque/portal-do-utente-ja-esta-online.aspx"],pds],related:["pds","rse"]});
+add("pem", "cid", "Prescrição Eletrónica Médica (PEM) · ensaios", 2013,
+  "Em 2013, a SPMS acompanhava a utilização da PEM em Ponte de Lima, Setúbal e Figueira da Foz. Em agosto registou mais de 112 mil prescrições na aplicação. A primeira disponibilização fica por confirmar.",
+  {chartTitle:"PEM · ensaios", docs:["timeline","paper"], related:["prescricao-lei"],
+   publicSources:[["SPMS, newsletter do verão de 2013", "https://spms.min-saude.pt/wp-content/uploads/2013/09/Newsletter_Ver%C3%A3o-2013-.pdf#page=9"]]});
+add("sns24-app", "cid", "Nova versão da app e do portal SNS 24", 2025,
+  "No oitavo aniversário do SNS 24 foram apresentadas novas versões da aplicação e do portal. Entre as funcionalidades anunciadas para a app estava o acesso aos cheques-dentista digitais. A data do lançamento inicial da app fica por confirmar.",
+  {chartTitle:"SNS 24 · nova app", news:true, docs:["paper"], related:["portal-utente","exames"],
+   publicSources:[["RTP / Lusa, apresentação da app e do portal", "https://www.rtp.pt/noticias/pais/sns-24-apresenta-nova-app-e-novo-portal-em-dia-de-oitavo-aniversario_n1671114"]]});
+add("exames","cid","Exames sem Papel",2018,"A SPMS situa em julho de 2018 a implementação do projeto para requisição, realização e faturação eletrónicas de meios complementares de diagnóstico e terapêutica.",{date:"Jul. 2018",publicSources:[["SPMS, catálogo de sistemas de informação","https://www.spms.min-saude.pt/wp-content/uploads/2024/03/Catalogo-SPMS_fase-1.pdf#page=44"]],related:["rse","sns24-app"]});
+
+// Public records collected independently of the four working documents.
+const glintt2026 = ["Glintt Global, contas consolidadas de junho de 2026, nota 6", "https://financialfilings.com/filings/glintt/interim-quarterly-report/2026/62019112/"];
+const promptlyProfile = ["HealthChain, perfil da Promptly Health", "https://healthchain-i3.eu/2025/06/12/healthchains-examples-of-good-practice-promptly-health/"];
+const knokUP = ["Universidade do Porto, percurso e investimento na knok", "https://noticias.up.pt/2021/11/27/empresa-graduada-da-uptec-recebe-44-milhoes-de-euros-de-investimento/"];
+const knokUSF = ["UPTEC, gestão da USF de São Pedro da Cadeira", "https://uptec.up.pt/noticias-e-media/noticias/knok-vai-gerir-o-primeiro-centro-de-saude-privado-em-portugal"];
+const prologicaDeal = ["Glintt Global, compra da Prológica", "https://www.glinttglobal.com/pt/glintt-global-compra-prologica/"];
+const uphillDN = ["Diário de Notícias, financiamento da UpHill", "https://www.dn.pt/startup-uphill-levanta-ronda-de-35-milhoes-de-euros-14116557.html"];
+
+function company(id, title, year, description, publicSources, aliases = "") {
+  add(id, "emp", title, year, description, {...ongoing, docs:[], publicSources, aliases});
+}
+company("prologica", "Prológica", 1984,
+  "Criada em 1984, a Prológica – Sistemas Informáticos desenvolve soluções de análise de dados de saúde. A Glintt Global adquiriu a totalidade do capital em 2025 e continua a identificar a Prológica nas contas do grupo em 2026.",
+  [prologicaDeal, glintt2026]);
+company("sti", "ST+I", 1989,
+  "A ST+I – Serviços Técnicos de Informática situa em 1989 o início da sua atividade em tecnologias de informação. Desenvolve aplicações para logística hospitalar e gestão do medicamento, incluindo o GHAF.",
+  [["ST+I, história e áreas de atividade", "https://sti.pt/About.html"]], "STI");
+company("virtualcare", "VirtualCare", 2012,
+  "Fundada em 2012, a VirtualCare desenvolve sistemas de registo clínico. O ObsCare acompanha o percurso da grávida e os cuidados de ginecologia e obstetrícia. O BreastCare apoia o registo em patologia mamária.",
+  [["UPTEC, perfil da VirtualCare", "https://uptec.up.pt/comunidade/empresas/virtual-care"],
+   ["VirtualCare, sistema de registo clínico ObsCare", "https://virtualcare.pt/obscare-sistema-registo-clinico/"]], "Virtual Care");
+company("healthysystems", "HealthySystems", 2013,
+  "A HealthySystems (HLTSYS), spin-off da Universidade do Porto, trabalha em integração de sistemas clínicos, segurança e auditoria de acessos. Utiliza normas como HL7 e FHIR. A Glintt detinha 51% do capital em junho de 2026.",
+  [["HealthySystems, apresentação da empresa", "https://hltsys.pt/quem-somos/"],
+   ["Perfil empresarial, ano de fundação", "https://pt.linkedin.com/company/healthysystems"],
+   ["Universidade do Porto, currículo de Luís Filipe Antunes", "https://www.up.pt/portal/documents/2238/LFA-CurriculumVitae_2026.pdf#page=5"], glintt2026], "Healthy Systems HLTSYS");
+company("knok", "knok", 2015,
+  "A knok surgiu no Porto em 2015 com uma aplicação para pedir consultas ao domicílio. A plataforma passou a incluir videoconsultas, triagem e monitorização remota.",
+  [["RTP, a aplicação para consultas ao domicílio", "https://www.rtp.pt/noticias/tecnologia/nova-aplicacao-de-telemovel-knok-leva-medicos-a-casas_n878902"], knokUP, knokUSF]);
+company("uphill", "UpHill", 2015,
+  "Três médicos fundaram a UpHill em 2015. A empresa desenvolve software de apoio à decisão clínica e de automatização de percursos de cuidados, incluindo o seguimento após a alta.",
+  [uphillDN, ["UpHill, notícias e projetos", "https://www.uphillhealth.com/pt/press"]]);
+company("promptly", "Promptly Health", 2017,
+  "Fundada em 2017 por médicos, a Promptly Health trabalha na medição de resultados em saúde e na harmonização de dados clínicos para investigação.",
+  [promptlyProfile, ["Promptly Health, atividade em 2026", "https://promptlyhealth.com/pt/empresa/eventos-futuros-conheca-nos"]]);
+
+// The date can be a year of documented use or the exact date of a publication.
+function milestone(parent, id, when, title, chartTitle, description, publicSources, options = {}) {
+  const exact = typeof when === "string";
+  add(id, "emp", title, exact ? decimalYear(when) : when, description, {
+    parent, chartTitle, docs:[], publicSources, date:exact ? formatDate(when) : undefined, ...options
+  });
+}
+milestone("prologica", "glintt-prologica", "2025-02-21", "Glintt Global compra a Prológica", "Glintt compra 100%",
+  "A Glintt Global adquiriu 100% do capital da Prológica. A data corresponde à operação descrita nas contas do grupo. A barra da Prológica continua após a compra.",
+  [["Glintt Global, relatório e contas de 2024, acontecimentos posteriores", "https://www.glinttglobal.com/wp-content/uploads/2025/04/013426020250429_Glintt_ReC24_Nao-ESEF.pdf#page=235"], prologicaDeal],
+  {type:"Aquisição", news:true, related:["glintt"]});
+milestone("sti", "sti-ghaf", "2026-03-06", "ST+I · manutenção do GHAF na ULS de Amadora/Sintra", "GHAF · Amadora/Sintra",
+  "O contrato prevê a manutenção do software GHAF da ST+I durante 2026. A aplicação já estava instalada na ULS quando foi celebrado o contrato.",
+  [["BASE, contrato n.º 19E0318326/2026", "https://www.base.gov.pt/Base4/pt/resultados/?ext=.pdf&id=2471046&type=doc_documentos#page=1"]]);
+milestone("first", "first-lisboa", 2024, "First Solutions · manutenção na ULS de Lisboa Ocidental", "ULS Lisboa Ocidental",
+  "A ULS de Lisboa Ocidental contratou à First Solutions a manutenção corretiva e evolutiva das aplicações da empresa em utilização na unidade.",
+  [["BASE, contrato n.º 177001024", "https://www.base.gov.pt/Base4/pt/resultados/?ext=.pdf&id=2126756&type=doc_documentos#page=1"]]);
+milestone("first", "first-hepic", "2025-11-19", "First Solutions · HEPIC na ULS da Lezíria", "HEPIC · Lezíria",
+  "A First Solutions anunciou a implementação do HEPIC na ULS da Lezíria. A plataforma apoia a vigilância epidemiológica e a prevenção e controlo de infeções.",
+  [["First Solutions, implementação do HEPIC", "https://www.first-global.com/en/not%C3%ADcias/hepic-na-uls-lez%C3%ADria-inova%C3%A7%C3%A3o-ao-servi%C3%A7o-da-seguran%C3%A7a-do-doente-e-do-controlo-de-infe%C3%A7%C3%B5es"]], {news:true});
+milestone("virtualcare", "obscare-ugo", "2024-12-13", "VirtualCare · triagem no ObsCare U.GO", "ObsCare U.GO",
+  "O manual da versão 1.1 documenta o apoio do ObsCare U.GO à decisão na triagem de urgência de ginecologia e obstetrícia. A data é a do manual. A portaria relacionada enquadra os algoritmos de triagem.",
+  [["VirtualCare, tutorial do ObsCare U.GO, versão 1.1", "https://virtualcare.pt/wp-content/uploads/2024/12/VC_Tutorial-de-Utilizacao_ObsCare-U.GO-versao-1.1.pdf#page=1"]], {related:["triagem-go"]});
+milestone("healthysystems", "hltsys-cuf", "2018-12-01", "HealthySystems · prémio pela integração CUF e ADSE", "Prémio CUF",
+  "A Universidade do Porto noticiou a distinção atribuída pela José de Mello Saúde à solução da HealthySystems para adaptar os dados dos hospitais CUF aos requisitos da ADSE.",
+  [["Universidade do Porto, prémio da José de Mello Saúde", "https://noticias.up.pt/2018/12/01/spin-off-da-u-porto-vence-premio-da-jose-de-mello-saude/"]], {news:true});
+milestone("healthysystems", "glintt-hltsys", "2020-09-10", "Glintt adquire 51% da HealthySystems", "Glintt compra 51%",
+  "A Universidade do Porto divulgou a aquisição de uma participação maioritária da Glintt na HealthySystems. A data corresponde à notícia. A participação de 51% consta também das contas de junho de 2026.",
+  [["Universidade do Porto, entrada da Glintt no capital da HealthySystems", "https://noticias.up.pt/2020/09/10/spin-off-da-u-porto-e-glintt-unem-forcas-em-tempos-de-pandemia/"], glintt2026],
+  {type:"Aquisição de participação", news:true, related:["glintt"]});
+milestone("knok", "knok-investimento", "2021-11-27", "knok · investimento de 4,4 milhões de euros", "Telemedicina · 4,4 M€",
+  "A Universidade do Porto divulgou uma ronda de investimento de 4,4 milhões de euros na knok. A notícia descreve a evolução da plataforma de telemedicina e a expansão internacional.",
+  [knokUP], {news:true});
+milestone("knok", "knok-usf", "2026-08-14", "knok · gestão da USF de São Pedro da Cadeira", "USF em Torres Vedras",
+  "A UPTEC anunciou que a knok iria gerir a Unidade de Saúde Familiar de São Pedro da Cadeira, em Torres Vedras, em modelo C. O marco assinala o anúncio da gestão.",
+  [knokUSF], {news:true});
+milestone("uphill", "uphill-investimento", "2021-09-13", "UpHill · investimento de 3,5 milhões de euros", "Financiamento · 3,5 M€",
+  "O Diário de Notícias deu conta de uma ronda de financiamento de 3,5 milhões de euros para a UpHill, que desenvolve ferramentas de apoio à decisão clínica.",
+  [uphillDN], {news:true});
+milestone("uphill", "uphill-eras", 2023, "UpHill · seguimento após cirurgia em Coimbra", "ERAS · Coimbra",
+  "O Centro Hospitalar e Universitário de Coimbra utilizou software da UpHill no programa ERAS de cirurgia colorretal. Após a alta, os doentes respondiam a questionários que permitiam à equipa acompanhar a recuperação à distância.",
+  [["RTP / Lusa, seguimento digital no CHUC", "https://www.rtp.pt/noticias/pais/hospitais-de-coimbra-desenvolvem-projeto-que-encurta-altas-medicas_n1518522"],
+   ["UpHill, cirurgia colorretal no CHUC", "https://www.uphillhealth.com/pt/success-stories/chuc-colorectal-surgery"]], {news:true});
+milestone("promptly", "promptly-omop", 2024, "Promptly Health · modelo OMOP na ULS de Coimbra", "OMOP · Coimbra",
+  "A ULS de Coimbra anunciou a harmonização das suas bases de dados com a Promptly Health. A adoção do modelo comum de dados OMOP permite preparar dados clínicos para estudos de investigação.",
+  [["RTP / Lusa, dados de saúde para investigação em Coimbra", "https://www.rtp.pt/noticias/pais/uls-coimbra-cria-ecossistema-de-dados-de-saude-para-uso-em-investigacoes_n1559895"]], {news:true});
+
+function diploma(id, iso, title, number, slug, description, related) {
+  add(id, "lei", title, decimalYear(iso), description, {
+    date:formatDate(iso), docs:[], publicSources:[dr(number, slug)], related
+  });
+}
+diploma("sims-lei", "1989-08-26", "Orgânica do SIMS", "Decreto-Lei n.º 285/89", "decreto-lei/285-1989-618337",
+  "Aprova a orgânica do Serviço de Informática do Ministério da Saúde (SIMS). Entre as suas atribuições estavam a coordenação dos sistemas informáticos e o apoio técnico aos serviços do Ministério.", ["igif-lei","cri"]);
+diploma("informacao-saude", "2005-01-26", "Informação de saúde", "Lei n.º 12/2005", "lei/12-2005-624463",
+  "Define informação de saúde e informação genética. Estabelece regras para a guarda dos dados, o acesso à informação pelo titular e o tratamento do processo clínico.", ["rse"]);
+diploma("farmacovigilancia", "2013-02-14", "Farmacovigilância eletrónica", "Decreto-Lei n.º 20/2013", "decreto-lei/20-2013-258706",
+  "Na revisão do Estatuto do Medicamento, prevê que profissionais de saúde e doentes possam comunicar suspeitas de reações adversas por via eletrónica através do portal do INFARMED.", []);
+diploma("sinats", "2015-06-01", "SiNATS e SIATS", "Decreto-Lei n.º 97/2015", "decreto-lei/97-2015-67356991",
+  "Cria o Sistema Nacional de Avaliação de Tecnologias de Saúde (SiNATS). O Sistema de Informação para a Avaliação das Tecnologias de Saúde (SIATS) dá suporte à recolha e tratamento dos dados pelo INFARMED.", []);
+diploma("receita-sem-papel", "2016-02-25", "Receita sem Papel", "Despacho n.º 2935-B/2016", "despacho/2935-b-2016-73723295",
+  "O despacho publicado em fevereiro determina a adoção obrigatória da prescrição eletrónica desmaterializada em todo o SNS a partir de 1 de abril de 2016, com as exceções previstas.", ["pem","prescricao-lei"]);
+diploma("saude24-spms", "2017-06-16", "Saúde 24 passa para a SPMS", "Decreto-Lei n.º 69/2017", "decreto-lei/69-2017-107522251",
+  "Transfere da Direção-Geral da Saúde para a SPMS as atribuições relativas ao Centro de Atendimento do Serviço Nacional de Saúde, conhecido como Saúde 24.", ["spms","sns24-app"]);
+diploma("faturas-spms", "2018-06-11", "Conferência de faturas", "Decreto-Lei n.º 38/2018", "decreto-lei/38-2018-115487877",
+  "Transfere da ACSS para a SPMS as atribuições relativas ao Centro de Conferência de Faturas do SNS, responsável pela verificação da faturação de prestações ao SNS.", ["spms","acss"]);
+diploma("certificado-covid", "2021-06-25", "Certificado Digital COVID", "Decreto-Lei n.º 54-A/2021", "decreto-lei/54-a-2021-165865578",
+  "Estabelece a execução em Portugal do regime europeu do Certificado Digital COVID da UE, abrangendo certificados de vacinação, teste e recuperação.", ["sns24-app"]);
+diploma("estatuto-sns", "2022-08-04", "Estatuto do SNS · dados", "Decreto-Lei n.º 52/2022", "decreto-lei/52-2022-187049881",
+  "O artigo 25.º do Estatuto do SNS enquadra os sistemas de informação e o acesso à informação clínica ao longo do percurso do utente, independentemente do local de prestação de cuidados.", ["rse","informacao-saude"]);
+diploma("triagem-go", "2024-12-13", "Triagem obstétrica", "Portaria n.º 325/2024/1", "portaria/325-2024-900079878",
+  "Prevê algoritmos comuns de triagem na linha SNS Grávida/Ginecologia e no atendimento presencial nas urgências hospitalares de ginecologia e obstetrícia. A portaria define o procedimento sem impor uma aplicação específica.", ["sns24-app"]);
+diploma("rnu-2024", "2024-12-16", "Registo Nacional de Utentes", "Despacho n.º 14830/2024", "despacho/14830-2024-900163820",
+  "Define as regras de organização e gestão do Registo Nacional de Utentes (RNU), incluindo os tipos de registo e a informação necessária para identificar o utente.", ["cartao"]);
+diploma("sinacc", "2026-01-22", "SINACC e SI-SINACC", "Decreto-Lei n.º 12/2026", "decreto-lei/12-2026-1019913911",
+  "Cria o Sistema Nacional de Acesso a Consulta e Cirurgia (SINACC) e prevê um sistema de informação de suporte, o SI-SINACC. O marco data a publicação do diploma. A entrada em produção exige confirmação própria.", []);
+diploma("rnu-2026", "2026-03-11", "Revisão do RNU", "Despacho n.º 3118/2026", "despacho/3118-2026-1070724143",
+  "Altera as regras de organização e gestão do RNU e as regras de inscrição de utentes nos cuidados de saúde primários.", ["rnu-2024"]);
+
+add("mysns-carteira", "cid", "MySNS Carteira", decimalYear("2017-01-20"),
+  "A SPMS apresentou a aplicação MySNS Carteira, que permitia consultar informação de saúde no telemóvel e receber o guia de tratamento associado à prescrição eletrónica.",
+  {date:"20/01/2017", docs:[], related:["receita-sem-papel","sns24-app"], news:true,
+   publicSources:[["SPMS, newsletter de 27 de janeiro de 2017", "https://www.spms.min-saude.pt/wp-content/uploads/2019/04/Newsletter_CSP_08_27jan2017.pdf#page=6"]]});
+add("s3-leziria", "sis", "S3 · urgência na Lezíria", decimalYear("2024-12-01"),
+  "A SPMS documenta a instalação do módulo administrativo de urgência do S3 na ULS da Lezíria em dezembro de 2024. O marco respeita apenas a essa componente.",
+  {date:"Dez. 2024", docs:[], related:["s3"], publicSources:[[report2024[0],report2024[1].replace("#page=24","#page=25")]]});
+
+// Each record keeps its own date and link, including the operations on a company line.
+const mergers = [
+  {before: ["pararede", "consiste"], after: "glintt", event: "fusao-glintt", followUp: "opa-glintt", origin: "ParaRede + Consiste"},
+  {before: ["mni"], after: "alert", event: "fusao-alert", origin: "MNI + NTAS"}
+];
+const groups = {
+  emp: [["novabase", "novabase-saude"], ["medidata", "cpc-saude"]],
+  sis: [
+    ["sonho-dev", "sonho-v1", "sonho-v2", "smimai", "sonho-rewrite", "s3", "s3-leziria", "sonho-v1-fim"],
+    ["sinus", "proposta-sonho-sinus"],
+    ["sam", "sape", "sclinico-h", "sclinico-csp"]
+  ],
+  gov: [["cri", "igif", "acss", "spms"]],
+  lei: [
+    ["sims-lei", "igif-lei", "igif-2003", "acss-lei", "spms-lei", "tic-2011", "tic-2012"],
+    ["cartao", "prescricao-lei", "sico", "ron"],
+    ["precos-gdh", "aces", "sonho-webgdh", "saude24-spms", "faturas-spms"],
+    ["informacao-saude", "estatuto-sns", "rnu-2024", "rnu-2026"],
+    ["farmacovigilancia", "sinats", "receita-sem-papel", "certificado-covid", "triagem-go", "sinacc"]
+  ],
+  inter: [["gdh", "icd-2013", "icd-2015"], ["ris", "pds", "light"]],
+  pol: [["saude-xxi", "enesis", "enesis-2022"]]
+};
+const shortNames = {
+  "sonho-dev": "Projeto", "sonho-rewrite": "Reescrita do SONHO",
+  "proposta-sonho-sinus": "Proposta SONHO + SINUS", "sinave": "SINAVE",
+  "novabase-saude": "Novabase Saúde", "fusao-alert": "Fusão com a NTAS",
+  "fusao-glintt": "Fusão aprovada", "opa-glintt": "OPA da Farminveste",
+  "igif-lei": "Orgânica do IGIF", "acss-lei": "Orgânica da ACSS",
+  "tic-2012": "Coordenação TIC · SPMS", "prescricao-lei": "Prescrição eletrónica",
+  "pds": "PDS", "ris": "RIS", "icd-2015": "Transição ICD-10"
+};
+const byId = new Map(entries.map(entry => [entry.id, entry]));
+const $ = id => document.getElementById(id);
+const activeDomains = new Set();
+const fragment = entry => "#ficha-" + entry.id;
+let view = "timeline";
+let opener;
+const familyNames = new Map();
+for (const merger of mergers) {
+  const members = [...merger.before, merger.event, merger.after, merger.followUp].filter(Boolean);
+  const names = members.map(id => byId.get(id).title).join(" ");
+  for (const id of members) familyNames.set(id, names);
+}
+
+// Group by company without merging subsidiaries into their shareholder.
+const histories = new Map();
+for (const entry of entries) {
+  if (entry.parent) {
+    const parent = byId.get(entry.parent);
+    if (!histories.has(parent)) histories.set(parent, []);
+    histories.get(parent).push(entry);
+    entry.related = [parent.id, ...(entry.related || [])];
+    familyNames.set(entry.id, [parent.title, parent.aliases].join(" "));
+  }
+  // A related record is reachable in both directions.
+  for (const id of entry.related || []) {
+    const other = byId.get(id);
+    other.related ||= [];
+    if (!other.related.includes(entry.id)) other.related.push(entry.id);
+  }
+}
+
+function make(tag, className, content) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (content !== undefined) node.textContent = content;
+  return node;
+}
+function color(node, domain) {
+  const [, tone, tint] = categories[domain];
+  node.style.setProperty("--tone", tone);
+  node.style.setProperty("--tint", tint);
+}
+function dateLabel(entry) {
+  if (entry.date) return entry.date;
+  if (entry.year === null) return "Data por confirmar";
+  const year = Math.floor(entry.year);
+  if (entry.ongoing) return year + "–atualidade";
+  if (entry.open) return year + " · término em aberto";
+  return entry.end ? year + "–" + Math.floor(entry.end) : String(year);
+}
+function sourceLink([title, href]) {
+  const link = make("a", "", title);
+  link.href = href;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  return link;
+}
+function listItem(node) {
+  const li = make("li");
+  li.append(node);
+  return li;
+}
+function entryLink(entry, style, text) {
+  const link = make("a", style, text);
+  link.href = fragment(entry);
+  link.title = dateLabel(entry) + " · " + entry.title;
+  link.setAttribute("aria-label", link.title);
+  link.dataset.entry = entry.id;
+  color(link, entry.domain);
+  if (entry.party) link.dataset.party = entry.party.startsWith("PS/") || entry.party === "PS" ? "ps" : "psd";
+  return link;
+}
+function makeCard(entry) {
+  const link = entryLink(entry, "card");
+  link.append(make("small", "", dateLabel(entry) + " · " + categories[entry.domain][0]),
+    make("strong", "", entry.title));
+  if (entry.type || entry.review) {
+    link.append(make("span", "", [entry.type, entry.review && "A confirmar"].filter(Boolean).join(" · ")));
+  }
+  return link;
+}
+function normalize(text) {
+  return text.toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu, "");
+}
+function inRange(entry, from, until) {
+  if (entry.year === null) return !$("period").value;
+  return entry.year < until && (entry.end ? entry.end > from : entry.year >= from);
+}
+function matches(entry, from, until, words) {
+  const filter = $("evidence").value;
+  const sources = (entry.publicSources || []).map(([name]) => name);
+  const isDecree = entry.domain === "lei" && sources.some(name => name.startsWith("Decreto-Lei"));
+  const haystack = normalize([entry.title, entry.description, entry.type, entry.aliases,
+    ...sources, isDecree && "DL Decreto Lei",
+    categories[entry.domain][0], entry.party, familyNames.get(entry.id), dateLabel(entry)].filter(Boolean).join(" "));
+  return (!activeDomains.size || activeDomains.has(entry.domain)) &&
+    (filter !== "public" || entry.publicSources?.length) &&
+    (filter !== "review" || entry.review) &&
+    (filter !== "news" || entry.news) &&
+    (filter !== "dl" || isDecree) &&
+    words.every(word => haystack.includes(word)) && inRange(entry, from, until);
+}
+function renderChart(dated, from, until) {
+  const chart = $("chart");
+  const canvas = $("canvas");
+  const stop = Math.min(until, present);
+  const years = stop - from;
+  const inset = 26;
+  const width = Math.max(chart.clientWidth, Math.ceil(years * 24) + 2 * inset);
+  const step = (width - 2 * inset) / years;
+  const x = year => inset + (Math.max(from, Math.min(year, stop)) - from) * step;
+  const spacing = step >= 53 ? 1 : step >= 33 ? 2 : 5;
+  canvas.style.width = width + "px";
+  canvas.style.setProperty("--origin", inset + "px");
+  canvas.style.setProperty("--step", step + "px");
+  canvas.style.setProperty("--major", step * spacing + "px");
+  canvas.style.setProperty("--major-start", x(Math.ceil(from / spacing) * spacing) + "px");
+
+  const ruler = make("div", "ruler");
+  const ticks = make("div", "ticks");
+  const lastYear = Math.min(until - 1, endYear);
+  for (let year = from; year <= lastYear; year++) {
+    if (year !== from && year !== lastYear && year % spacing !== 0) continue;
+    if (year !== lastYear && x(lastYear) - x(year) < 44) continue;
+    if (year !== from && x(year) - inset < 44) continue;
+    const tick = make("span", year === lastYear ? "tick last" : "tick", year);
+    tick.style.left = x(year) + "px";
+    ticks.append(tick);
+  }
+  ruler.append(ticks);
+  const terms = dated.filter(entry => entry.domain === "exec");
+  $("partyKey").hidden = !terms.length;
+  if (terms.length) {
+    const strip = make("div", "terms");
+    strip.setAttribute("role", "group");
+    strip.setAttribute("aria-label", "Governos constitucionais");
+    for (const entry of terms) {
+      const size = x(entry.end) - x(entry.year);
+      const party = entry.party.split("/")[0];
+      const label = size >= 88 ? entry.short + " · " + party : size >= 27 ? entry.short : "";
+      const term = entryLink(entry, "term", label);
+      term.title += " · " + entry.description;
+      term.setAttribute("aria-label", term.title);
+      term.style.left = x(entry.year) + "px";
+      term.style.width = size + "px";
+      strip.append(term);
+    }
+    ruler.append(strip);
+  }
+  canvas.replaceChildren(ruler);
+  const visible = new Map(dated.map(entry => [entry.id, entry]));
+  const measure = document.createElement("canvas").getContext("2d");
+  measure.font = "650 12px system-ui";
+  const labelWidth = text => Math.ceil(measure.measureText(text).width) + 24;
+  const title = entry => entry.parent && !visible.has(entry.parent)
+    ? byId.get(entry.parent).title + " · " + entry.chartTitle
+    : shortNames[entry.id] || entry.chartTitle || entry.title;
+  const rowHeight = 34;
+
+  function shape(container, style, left, top, size, height) {
+    const node = make("span", style);
+    node.setAttribute("aria-hidden", "true");
+    node.style.left = left + "px";
+    node.style.top = top + "px";
+    if (size != null) node.style.width = size + "px";
+    if (height != null) node.style.height = height + "px";
+    container.append(node);
+    return node;
+  }
+
+  function bar(container, entry, left, right, center, origin = "") {
+    const link = entryLink(entry, "event bar");
+    link.classList.toggle("uncertain", !!entry.review);
+    link.classList.toggle("open", !!entry.open && !entry.ongoing && entry.end <= stop);
+    link.classList.toggle("continued", entry.year < from);
+    link.classList.toggle("beyond", entry.end > stop);
+    const label = make("span", "", title(entry));
+    if (origin && entry.year < from) {
+      label.append(make("small", "", "← " + origin + " · " + Math.floor(entry.year)));
+    }
+    const size = right - left;
+    if (size < labelWidth(label.textContent)) {
+      shape(container, "span-line", left, center + 11, size);
+      link.classList.add("short");
+      const bubble = labelWidth(label.textContent);
+      left = Math.min(left, width - bubble - 4);
+      right = left + bubble;
+    }
+    link.style.left = left + "px";
+    link.style.width = (right - left) + "px";
+    link.style.top = center - 13 + "px";
+    link.append(label);
+    container.append(link);
+    return link;
+  }
+
+  // A point is fixed to its date. Its caption may move to fit the edge of the chart.
+  function point(container, entry, y, anchorY = y, anchorX = x(entry.year)) {
+    const year = String(Math.floor(entry.year));
+    const label = title(entry);
+    const size = labelWidth(year + " · " + label) + 5;
+    const left = Math.max(4, Math.min(x(entry.year) - 12, width - size - 4));
+    const link = entryLink(entry, "event point");
+    link.classList.toggle("uncertain", !!entry.review);
+    link.style.top = y + "px";
+    link.style.left = left + "px";
+    link.append(make("time", "", year), make("span", "", label));
+    container.append(link);
+    const pinY = anchorY === y ? y : anchorY;
+    if (anchorY !== y) {
+      const top = Math.min(anchorY, y + 13);
+      shape(container, "connector", anchorX - 1, top, null, Math.abs(anchorY - y - 13));
+    }
+    // Both the date pin and the bubble belong to the same link.
+    const pin = shape(link, "pin", anchorX - left - 1, pinY - y - 1);
+    pin.classList.toggle("transition", !!entry.type);
+    pin.classList.toggle("uncertain", !!entry.review);
+    return [left, left + size];
+  }
+
+  function mergerGroup(plot, merger) {
+    const previous = merger.before.map(id => visible.get(id)).filter(Boolean);
+    const successor = visible.get(merger.after);
+    const mergerEvent = visible.get(merger.event);
+    const later = visible.get(merger.followUp);
+    if (!previous.length && !successor && !mergerEvent && !later) return;
+    const group = make("div", "group");
+    plot.append(group);
+    const boundary = x(byId.get(merger.after).year);
+    const joined = previous.length && successor;
+    const fork = joined && previous.length === 2;
+    const hasCaption = mergerEvent || later;
+    const center = (hasCaption ? 52 : 18) + (previous.length === 2 ? 16 : 0);
+    const gap = fork ? 22 : 9;
+    const enoughSpace = joined && previous.every(entry =>
+      boundary - gap - x(entry.year) >= labelWidth(title(entry))) &&
+      x(successor.end) - boundary - 9 >= labelWidth(title(successor));
+    if (joined && !enoughSpace) {
+      group.remove();
+      renderSeries(plot, [...previous, successor, mergerEvent, later].filter(Boolean));
+      return;
+    }
+    previous.forEach((entry, index) => {
+      const y = previous.length === 2 ? center + (index ? 16 : -16) : center;
+      bar(group, entry, x(entry.year), boundary - (joined ? gap : 0), y);
+    });
+    if (fork) shape(group, "junction", boundary - gap - 5, center - 17, gap + 6, 34);
+    if (joined) shape(group, "span-line", boundary - (fork ? 1 : gap), center - 1, fork ? 12 : 20, 2);
+    if (successor) {
+      const link = bar(group, successor, boundary + (joined ? 9 : 0), x(successor.end), center, merger.origin);
+      link.classList.add("current");
+    }
+    let right = 0;
+    if (mergerEvent) {
+      // The approval caption and the registration junction retain their separate dates.
+      right = point(group, mergerEvent, 6, center, boundary)[1];
+    }
+    const stack = later && right && x(later.year) - 18 < right;
+    if (later) point(group, later, stack ? center + 24 : 6, center + (stack ? 13 : -13));
+    const extra = previous.length === 2 ? 16 : 0;
+    group.style.height = center + Math.max(extra + 18, stack ? 56 : 0) + "px";
+  }
+
+  function companyGroup(plot, company, events) {
+    if (!visible.has(company.id) || !events.length || events.length > 2) {
+      renderSeries(plot, [company, ...events].filter(entry => visible.has(entry.id)));
+      return;
+    }
+    const group = make("div", "group");
+    plot.append(group);
+    // Keep dates pinned to the bar even when the captions shift left at the right edge.
+    const center = 52;
+    bar(group, company, x(company.year), x(company.end), center);
+    const right = point(group, events[0], 6, center - 13)[1];
+    const stack = events[1] && Math.min(x(events[1].year) - 12,
+      width - labelWidth(Math.floor(events[1].year) + " · " + title(events[1])) - 9) < right + 9;
+    if (events[1]) point(group, events[1], stack ? 74 : 6, center + (stack ? 13 : -13));
+    group.style.height = (stack ? 106 : 71) + "px";
+  }
+
+  function renderSeries(plot, series) {
+    if (!series.length) return;
+    const group = make("div", "group");
+    plot.append(group);
+    const ends = [];
+    // Allocate rows by the visible label footprint, including captions shifted at either edge.
+    for (const entry of series) {
+      const start = x(entry.year);
+      const text = title(entry);
+      const size = entry.end ? Math.max(x(entry.end) - start, labelWidth(text))
+        : labelWidth(Math.floor(entry.year) + " · " + text) + 5;
+      const left = Math.max(4, Math.min(start - (entry.end ? 0 : 12), width - size - 4));
+      let row = ends.findIndex(right => right <= left + .01);
+      if (row === -1) row = ends.length;
+      ends[row] = left + size + (entry.end ? 0 : 9);
+      const y = row * rowHeight + 19;
+      if (entry.end) bar(group, entry, start, x(entry.end), y);
+      else point(group, entry, y - 13);
+    }
+    group.style.height = (ends.length * rowHeight + 4) + "px";
+  }
+
+  for (const [domain, [name]] of Object.entries(categories)) {
+    if (domain === "exec") continue;
+    const items = dated.filter(entry => entry.domain === domain);
+    if (!items.length) continue;
+    const lane = make("section", "domain");
+    color(lane, domain);
+    const heading = make("h2");
+    heading.append(make("i", "swatch"), name);
+    const plot = make("div", "plot");
+    lane.append(heading, plot);
+    canvas.append(lane);
+    const used = new Set();
+    if (domain === "emp") {
+      for (const merger of mergers) {
+        mergerGroup(plot, merger);
+        for (const id of [...merger.before, merger.after, merger.event, merger.followUp]) used.add(id);
+      }
+      for (const [company, events] of histories) {
+        companyGroup(plot, company, events.filter(entry => visible.has(entry.id)));
+        used.add(company.id);
+        events.forEach(entry => used.add(entry.id));
+      }
+    }
+    for (const ids of groups[domain] || []) {
+      const series = ids.map(id => visible.get(id)).filter(Boolean);
+      renderSeries(plot, series);
+      ids.forEach(id => used.add(id));
+    }
+    renderSeries(plot, items.filter(entry => !used.has(entry.id)));
+  }
+}
+function render(resetScroll = false) {
+  const [from, until] = $("period").value ? $("period").value.split("-").map(Number) : [startYear, endYear + 1];
+  const words = normalize($("search").value).trim().split(/\s+/).filter(Boolean);
+  const items = entries.filter(entry => matches(entry, from, until, words));
+  const dated = items.filter(entry => entry.year !== null).sort((a, b) => a.year - b.year);
+  const undated = items.filter(entry => entry.year === null);
+  $("count").textContent = items.length + (items.length === 1 ? " ficha" : " fichas") + (undated.length ? " · " + undated.length + " sem data" : "");
+  $("empty").hidden = items.length > 0;
+  $("chart").hidden = view !== "timeline" || !dated.length;
+  $("list").hidden = view !== "list" || !dated.length;
+  $("undated").hidden = !undated.length;
+  $("undatedLabel").textContent = "Fichas sem data confirmada (" + undated.length + ")";
+  $("undatedList").replaceChildren(...undated.map(makeCard));
+  $("undated").open = !!words.length || !dated.length || view === "list";
+  $("legend").hidden = $("chart").hidden;
+  if (!$("chart").hidden) renderChart(dated, from, until);
+  else $("canvas").replaceChildren();
+  if (view === "list") $("list").replaceChildren(...dated.map(makeCard));
+  else $("list").replaceChildren();
+  if (resetScroll) {
+    const chart = $("chart");
+    chart.scrollTo(0, 0);
+    if ((words.length || $("evidence").value === "news") && dated.length && view === "timeline") {
+      const firstMark = chart.querySelector('[data-entry="' + dated[0].id + '"]');
+      if (firstMark) chart.scrollLeft = Math.max(0, firstMark.offsetLeft - 30);
+    }
+  }
+  $("timelineButton").setAttribute("aria-pressed", view === "timeline");
+  $("listButton").setAttribute("aria-pressed", view === "list");
+  for (const chip of $("domains").children) {
+    chip.setAttribute("aria-pressed", chip.dataset.domain ? activeDomains.has(chip.dataset.domain) : !activeDomains.size);
+  }
+}
+function showDetail() {
+  const entry = byId.get(location.hash.slice(7));
+  if (!location.hash.startsWith("#ficha-") || !entry) {
+    if ($("detail").open) $("detail").close();
+    return;
+  }
+  color($("detail"), entry.domain);
+  $("detail").dataset.party = entry.party ? (entry.party.startsWith("PS/") || entry.party === "PS" ? "ps" : "psd") : "";
+  $("detailDomain").textContent = categories[entry.domain][0] + (entry.news ? " · Notícias" : "");
+  $("detailTitle").textContent = entry.title;
+  $("detailMeta").textContent = [dateLabel(entry), entry.domain === "lei" && entry.publicSources?.[0][0], entry.type, entry.ongoing, entry.review && "A confirmar"].filter(Boolean).join(" · ");
+  $("description").textContent = entry.description;
+  $("feedback").textContent = "";
+  const related = entry.related || [];
+  $("relationSection").hidden = !related.length;
+  $("relations").replaceChildren(...related.map(id => listItem(entryLink(byId.get(id), "", byId.get(id).title))));
+  const sources = [...(entry.publicSources || []), ...(entry.docs || ["timeline"]).map(id => local[id])];
+  $("sources").replaceChildren(...sources.map(source => listItem(sourceLink(source))));
+  if (!$("detail").open) $("detail").showModal();
+}
+$("edition").textContent = "Cronologia histórica / " + startYear + "–" + endYear;
+$("documents").replaceChildren(...Object.values(local).map(source => listItem(sourceLink(source))));
+for (const [from, until, label] of [[2010,endYear+1,"2010–"+endYear],[startYear,1990,"Década de 1980"],[1990,2000,"Década de 1990"],[2000,2010,"Década de 2000"],[2010,2020,"Década de 2010"],[2020,endYear+1,"2020–"+endYear]]) {
+  if (from > endYear) continue;
+  const option = make("option", "", label);
+  option.value = from + "-" + until;
+  $("period").append(option);
+}
+for (const [domain, label] of [["", "Todos os domínios"], ...Object.entries(categories).map(([id, [name]]) => [id, name])]) {
+  const chip = make("button", "chip");
+  chip.type = "button";
+  chip.dataset.domain = domain;
+  if (domain) {
+    color(chip, domain);
+    chip.append(make("i"));
+  }
+  chip.append(label);
+  chip.addEventListener("click", () => {
+    if (!domain) activeDomains.clear();
+    else if (activeDomains.has(domain)) activeDomains.delete(domain);
+    else activeDomains.add(domain);
+    render(true);
+  });
+  $("domains").append(chip);
+}
+$("search").addEventListener("input", () => render(true));
+$("period").addEventListener("change", () => render(true));
+$("evidence").addEventListener("change", () => render(true));
+$("timelineButton").addEventListener("click", () => { view = "timeline"; render(); });
+$("listButton").addEventListener("click", () => { view = "list"; render(); });
+document.addEventListener("click", event => {
+  const link = event.target.closest("a[data-entry]");
+  if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  if (!$("detail").open) opener = link;
+  if (location.hash === link.hash) showDetail();
+});
+$("detail").addEventListener("close", () => {
+  if (location.hash.startsWith("#ficha-")) history.replaceState(null, "", location.href.split("#")[0]);
+  if (opener?.isConnected) opener.focus();
+  opener = null;
+});
+$("copy").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(location.href);
+    $("feedback").textContent = "Ligação copiada.";
+  } catch {
+    $("feedback").textContent = "Copie o endereço na barra do navegador.";
+  }
+});
+let chartWidth;
+new ResizeObserver(() => {
+  const width = $("chart").clientWidth;
+  if (width && width !== chartWidth) {
+    chartWidth = width;
+    render();
+  }
+}).observe($("chart"));
+window.addEventListener("hashchange", showDetail);
+render();
+showDetail();
+</script>
+</body>
+</html>
